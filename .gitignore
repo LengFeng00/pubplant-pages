@@ -1,0 +1,14 @@
+# Publish only the project sources and public data snapshot.
+*
+!/.gitignore
+!/.github/
+!/.github/workflows/
+!/.github/workflows/pages.yml
+!/README.md
+!/pages.py
+!/pubmed_feed.py
+!/update_tree.py
+!/viewer_v2.html
+!/viewer_v2.js
+!/library.js
+!/tree.annotated.json

@@ -1,0 +1,71 @@
+name: PubPlant Pages
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: "先检索 PubMed 并保存增量（首次仅发布可不勾选）"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 23 * * *"
+
+permissions: {}
+concurrency:
+  group: pubplant-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check viewer
+        run: |
+          node --check viewer_v2.js
+          node --check library.js
+      - name: Search PubMed and build
+        if: github.event_name == 'schedule' || inputs.refresh == true
+        run: python pages.py --refresh
+      - name: Build saved snapshot
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh != true
+        run: python pages.py
+      - name: Save the incremental search checkpoint
+        if: github.event_name == 'schedule' || inputs.refresh == true
+        run: |
+          git add -- tree.annotated.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update PubMed literature snapshot"
+            git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+          fi
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: ./site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
