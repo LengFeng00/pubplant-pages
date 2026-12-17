@@ -182,6 +182,7 @@ $('settings').onclick=()=>panel('更新与个人数据',`
  <p>本网站通过 GitHub Actions 定期从 PubMed 检索基因组组装论文。最近一次筛选了 ${updateInfo.screened||0} 条题录，新增 ${updateInfo.newArticles||0} 篇。</p>
  <p>检索包含延迟收录的文献。查看“文献库 → 历次增量”可浏览以往更新，点击题名可追溯来源。请根据论文正文核对组装对象、完成度和品种信息。</p>
  <h3>个人补录与校准</h3>${storageNote()}
+ ${document.querySelector('script[data-cf-beacon]')?'<p>本站使用 <a href="https://www.cloudflare.com/web-analytics/" target="_blank" rel="noopener">Cloudflare Web Analytics</a> 统计页面浏览量、访问来源和加载性能。站内搜索词、个人补录和校准内容不会作为统计事件上报。</p>':''}
  <p>此页面不收集模型密钥。需要 API 辅助判读时，请在本地版中操作。</p>`);
 $('dates').textContent='文献检索 '+PAYLOAD.annotationDate+' · PubMed';
 startViewer();

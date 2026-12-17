@@ -53,5 +53,17 @@ function welcome(){$('detail').innerHTML=`${feedPanel()}<h3>按科查看与校�
 $('scope').onchange=()=>{scope=$('scope').value;selected=null;render();welcome();};$('familyFilter').oninput=()=>{const prev=$('scope').value;fillFamilies();if(prev!==$('scope').value){scope=$('scope').value;render();}};$('find').onclick=find;$('search').onkeydown=e=>{if(e.key==='Enter')find()};$('next').onclick=()=>{if(hits.length){at=(at+1)%hits.length;locate();}};$('zoom').onchange=()=>{z=+$('zoom').value;$('drawing').style.zoom=z;};$('levelFilter').onchange=()=>render(true);
 $('save').onclick=()=>download(new XMLSerializer().serializeToString(currentSvg),'image/svg+xml;charset=utf-8',scope==='full'?'full.zh.svg':(scoped().name||'family')+'.zh.svg');
 $('exportEdits').onclick=()=>download(JSON.stringify({schema:3,library,fingerprint:PAYLOAD.fingerprint,exportedAt:new Date().toISOString(),edits},null,2),'application/json','PubPlant.人工校准.json');$('importEdits').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.fingerprint!==PAYLOAD.fingerprint)throw Error('校准文件对应的原始树版本不同');const imported=validEdits(obj.edits);mergeLibrary(obj.library||{});edits={...edits,...imported};persist();fillFamilies();render(true);if(selected)details(byId.get(selected));message('已导入 '+Object.keys(imported).length+' 个节点校准，补录库共 '+Object.keys(library).length+' 篇。');}catch(e){message('导入失败：'+e.message);}finally{$('importFile').value='';}};
-$('saveHtml').onclick=()=>{const clone=document.documentElement.cloneNode(true);clone.querySelector('#manager').replaceChildren();clone.querySelector('#manager').removeAttribute('open');clone.querySelector('#embedded-library').textContent=JSON.stringify(library).replace(/</g,'\\u003c');clone.querySelector('#embedded-edits').textContent=JSON.stringify(edits).replace(/</g,'\\u003c');clone.querySelector('#drawing').replaceChildren();clone.querySelector('#detail').replaceChildren();clone.querySelector('#message').textContent='';download('<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8','PubPlant.含校准.html');};$('exportTree').onclick=exportTree;
+$('saveHtml').onclick=()=>{
+ const clone=document.documentElement.cloneNode(true);
+ clone.querySelectorAll('script[data-site-analytics],script[data-cf-beacon]').forEach(el=>el.remove());
+ clone.querySelector('#manager').replaceChildren();
+ clone.querySelector('#manager').removeAttribute('open');
+ clone.querySelector('#embedded-library').textContent=JSON.stringify(library).replace(/</g,'\\u003c');
+ clone.querySelector('#embedded-edits').textContent=JSON.stringify(edits).replace(/</g,'\\u003c');
+ clone.querySelector('#drawing').replaceChildren();
+ clone.querySelector('#detail').replaceChildren();
+ clone.querySelector('#message').textContent='';
+ download('<!doctype html>\n'+clone.outerHTML,'text/html;charset=utf-8','PubPlant.含校准.html');
+};
+$('exportTree').onclick=exportTree;
 function startViewer(){fillFamilies();render();welcome();window.PubPlantApp={payload:PAYLOAD,byId,getEdits:()=>JSON.parse(JSON.stringify(edits)),summary,best,getSvg:()=>new XMLSerializer().serializeToString(currentSvg),selectNode};}
